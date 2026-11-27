@@ -1,4 +1,6 @@
 #include <cassert>
+#include <limits>
+#include <stdexcept>
 #include <string>
 
 #include <gungnir/database/database.hpp>
@@ -27,6 +29,38 @@ public:
 
     void down() override {
         Table::drop_if_exists("users");
+    }
+};
+
+class CreateDefaultsTable : public gungnir::Migration {
+public:
+    void up() override {
+        Table::create("defaults", [](Column& column) {
+            column.id();
+            column.double_precision("ratio").default_value(0.123456789);
+            column.double_precision("large").default_value(1234567.0);
+            column.string("path").default_value("C:\\data\\");
+        });
+    }
+
+    void down() override {
+        Table::drop_if_exists("defaults");
+    }
+};
+
+class CreateInfiniteDefaultTable : public gungnir::Migration {
+public:
+    void up() override {
+        Table::create("infinite", [](Column& column) {
+            column.id();
+            column.double_precision("ratio").default_value(
+                std::numeric_limits<double>::infinity()
+            );
+        });
+    }
+
+    void down() override {
+        Table::drop_if_exists("infinite");
     }
 };
 
@@ -92,6 +126,36 @@ int main() {
     assert(mongodb.has_warnings());
     assert(contains(mongodb, "\"profile\":{\"bsonType\":[\"string\",\"null\"]}"));
     assert(contains(mongodb, "\"optional_status\":{\"bsonType\":[\"string\",\"null\"],\"enum\":[\"draft\",\"published\",null]}"));
+
+    // Numeric defaults round-trip exactly; string defaults escape
+    // backslashes only where the backend treats them as escapes.
+    CreateDefaultsTable defaults;
+    const auto defaults_plan = defaults.plan_up();
+    const auto defaults_postgres = gungnir::database::compile(
+        defaults_plan,
+        gungnir::database::Backend::postgresql
+    );
+    assert(contains(defaults_postgres, "DEFAULT 0.123456789"));
+    assert(contains(defaults_postgres, "DEFAULT 1234567"));
+    assert(!contains(defaults_postgres, "e+06"));
+    assert(contains(defaults_postgres, "DEFAULT 'C:\\data\\'"));
+    const auto defaults_mysql = gungnir::database::compile(
+        defaults_plan,
+        gungnir::database::Backend::mysql
+    );
+    assert(contains(defaults_mysql, "DEFAULT 'C:\\\\data\\\\'"));
+
+    CreateInfiniteDefaultTable infinite;
+    bool rejected = false;
+    try {
+        static_cast<void>(gungnir::database::compile(
+            infinite.plan_up(),
+            gungnir::database::Backend::postgresql
+        ));
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    assert(rejected);
 
     return 0;
 }

@@ -1,6 +1,9 @@
 #include <gungnir/database/compiler.hpp>
+#include <gungnir/orm/identifier.hpp>
 
 #include <algorithm>
+#include <charconv>
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -22,7 +25,7 @@ using migration::SqlExpression;
 using migration::TableOperation;
 using migration::TableOperationType;
 
-String escape_sql_string(const String& value) {
+String escape_sql_string(Backend backend, const String& value) {
     String escaped;
     escaped.reserve(value.size());
 
@@ -31,42 +34,19 @@ String escape_sql_string(const String& value) {
         if (ch == '\'') {
             escaped.push_back('\'');
         }
+        // MySQL's default sql_mode treats backslash as an escape character
+        // in string literals. Servers running with NO_BACKSLASH_ESCAPES
+        // would store the doubled backslash literally.
+        if (backend == Backend::mysql && ch == '\\') {
+            escaped.push_back('\\');
+        }
     }
 
     return escaped;
 }
 
 String quote_identifier(Backend backend, const String& value) {
-    if (backend == Backend::mysql) {
-        String escaped;
-        for (const char ch : value) {
-            escaped.push_back(ch);
-            if (ch == '`') {
-                escaped.push_back('`');
-            }
-        }
-        return "`" + escaped + "`";
-    }
-
-    if (backend == Backend::mssql) {
-        String escaped;
-        for (const char ch : value) {
-            escaped.push_back(ch);
-            if (ch == ']') {
-                escaped.push_back(']');
-            }
-        }
-        return "[" + escaped + "]";
-    }
-
-    String escaped;
-    for (const char ch : value) {
-        escaped.push_back(ch);
-        if (ch == '"') {
-            escaped.push_back('"');
-        }
-    }
-    return "\"" + escaped + "\"";
+    return orm::detail::quote_identifier(backend, value);
 }
 
 String join_identifiers(
@@ -85,7 +65,7 @@ String join_identifiers(
     return result;
 }
 
-String default_sql(const DefaultValue& value) {
+String default_sql(Backend backend, const DefaultValue& value) {
     if (std::holds_alternative<std::monostate>(value)) {
         return {};
     }
@@ -107,13 +87,21 @@ String default_sql(const DefaultValue& value) {
     }
 
     if (const auto* number = std::get_if<Double>(&value)) {
-        std::ostringstream stream;
-        stream << *number;
-        return stream.str();
+        if (!std::isfinite(*number)) {
+            throw std::invalid_argument(
+                "Column default must be a finite number"
+            );
+        }
+        // Shortest representation that round-trips exactly.
+        char buffer[64];
+        const auto result = std::to_chars(
+            buffer, buffer + sizeof(buffer), *number
+        );
+        return String(buffer, result.ptr);
     }
 
     if (const auto* string = std::get_if<String>(&value)) {
-        return "'" + escape_sql_string(*string) + "'";
+        return "'" + escape_sql_string(backend, *string) + "'";
     }
 
     if (const auto* expression = std::get_if<SqlExpression>(&value)) {
@@ -151,7 +139,7 @@ String enum_check(
             result += ", ";
         }
 
-        result += "'" + escape_sql_string(column.allowed_values[index]) + "'";
+        result += "'" + escape_sql_string(backend, column.allowed_values[index]) + "'";
     }
 
     result += "))";
@@ -249,7 +237,7 @@ String type_sql(
                             result += ", ";
                         }
                         result += "'" +
-                                  escape_sql_string(column.allowed_values[index]) +
+                                  escape_sql_string(backend, column.allowed_values[index]) +
                                   "'";
                     }
                     result += ")";
@@ -353,7 +341,7 @@ String column_sql(
 
     sql += column.nullable_value ? " NULL" : " NOT NULL";
 
-    const auto default_value = default_sql(column.default_value_data);
+    const auto default_value = default_sql(backend, column.default_value_data);
     if (!default_value.empty()) {
         if (backend == Backend::mssql && default_value == "TRUE") {
             sql += " DEFAULT 1";

@@ -139,8 +139,12 @@ template <JsonModel T>
     });
 
     model::for_each_accessor<T>([&](const auto& descriptor) {
-        if (value.serializes(descriptor.name))
-            object.insert_or_assign(String{descriptor.name}, make_json((value.*descriptor.method)()));
+        // Hand-written models satisfy JsonModel without a visibility
+        // contract; GCC checks this call even when T has no accessors.
+        if constexpr (requires { value.serializes(std::string_view{}); }) {
+            if (!value.serializes(descriptor.name)) return;
+        }
+        object.insert_or_assign(String{descriptor.name}, make_json((value.*descriptor.method)()));
     });
 
     return Json::object(std::move(object));

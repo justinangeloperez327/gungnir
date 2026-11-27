@@ -6,6 +6,13 @@ For installation and usage instructions, see the [README](README.md) and
 
 ## Unreleased
 
+- Fix GCC compilation of `Response::json` for hand-written models without a
+  serialization visibility contract.
+- Emit floating-point migration defaults in shortest round-trip form and
+  reject non-finite defaults; escape backslashes in MySQL string defaults.
+- Validate migration identifiers with the same rules as ORM identifiers.
+- Run every registered test in CI with a full GCC build.
+
 ## 1.0.3 — 2026-10-27
 
 - Complete model metadata, casts/defaults, serialization accessors, relationship
