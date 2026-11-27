@@ -1,6 +1,8 @@
 #include <gungnir/http/message.hpp>
 #include <gungnir/security/security.hpp>
 
+#include "header_fields.hpp"
+
 #include <charconv>
 #include <optional>
 #include <sstream>
@@ -92,6 +94,88 @@ void validate_header(std::string_view name, std::string_view value) {
 
 } // namespace
 
+namespace detail {
+
+HeaderFields parse_header_fields(std::string_view block) {
+    HeaderFields result;
+
+    std::size_t cursor = 0;
+    while (cursor < block.size()) {
+        const auto line_end = block.find("\r\n", cursor);
+        const auto end = line_end == std::string_view::npos
+            ? block.size()
+            : line_end;
+
+        const auto line = block.substr(cursor, end - cursor);
+        const auto colon = line.find(':');
+        if (colon == std::string_view::npos) {
+            throw std::invalid_argument("Invalid HTTP header");
+        }
+
+        const auto raw_name = line.substr(0, colon);
+        const auto name = trim(raw_name);
+        const auto value = trim(line.substr(colon + 1));
+
+        if (
+            raw_name != name ||
+            !security::valid_header_name(name) ||
+            !security::valid_header_value(value)
+        ) {
+            throw std::invalid_argument("Invalid HTTP header");
+        }
+
+        std::string lower_name{name};
+        for (auto& character : lower_name) {
+            if (character >= 'A' && character <= 'Z') {
+                character = static_cast<char>(character - 'A' + 'a');
+            }
+        }
+
+        if (lower_name == "traceparent") ++result.traceparent_count;
+        if (lower_name == "host") {
+            if (result.host_seen || value.empty()) {
+                throw std::invalid_argument("Invalid Host header");
+            }
+
+            result.host_seen = true;
+        }
+
+        if (lower_name == "content-length") {
+            if (result.content_length) {
+                throw std::invalid_argument(
+                    "Duplicate Content-Length is not allowed"
+                );
+            }
+
+            std::size_t parsed = 0;
+            const auto* begin = value.data();
+            const auto* value_end = value.data() + value.size();
+            const auto parse = std::from_chars(begin, value_end, parsed);
+            if (parse.ec != std::errc{} || parse.ptr != value_end) {
+                throw std::invalid_argument("Invalid Content-Length");
+            }
+            result.content_length = parsed;
+        }
+
+        if (lower_name == "transfer-encoding") {
+            throw std::invalid_argument(
+                "Transfer-Encoding is not supported by this HTTP backend"
+            );
+        }
+
+        result.fields.emplace_back(std::move(lower_name), std::string{value});
+
+        if (line_end == std::string_view::npos) {
+            break;
+        }
+        cursor = line_end + 2;
+    }
+
+    return result;
+}
+
+} // namespace detail
+
 Request parse_request(
     std::string_view message,
     CancellationToken cancellation,
@@ -143,83 +227,16 @@ Request parse_request(
         throw std::invalid_argument("Unsupported HTTP request target");
     }
 
-    std::vector<std::pair<std::string, std::string>> headers;
-    std::optional<std::size_t> content_length;
-    bool host_seen = false;
-    unsigned traceparent_count = 0;
-
-    std::size_t cursor = request_line_end + 2;
-    while (cursor < header_end) {
-        const auto line_end = message.find("\r\n", cursor);
-        const auto bounded_end =
-            line_end == std::string_view::npos || line_end > header_end
-                ? header_end
-                : line_end;
-
-        const auto line = message.substr(cursor, bounded_end - cursor);
-        const auto colon = line.find(':');
-        if (colon == std::string_view::npos) {
-            throw std::invalid_argument("Invalid HTTP header");
-        }
-
-        const auto raw_name = line.substr(0, colon);
-        const auto name = trim(raw_name);
-        const auto value = trim(line.substr(colon + 1));
-
-        if (
-            raw_name != name ||
-            !security::valid_header_name(name) ||
-            !security::valid_header_value(value)
-        ) {
-            throw std::invalid_argument("Invalid HTTP header");
-        }
-
-        std::string lower_name{name};
-        for (auto& character : lower_name) {
-            if (character >= 'A' && character <= 'Z') {
-                character = static_cast<char>(character - 'A' + 'a');
-            }
-        }
-
-        if (lower_name == "traceparent") ++traceparent_count;
-        if (lower_name == "host") {
-            if (host_seen || value.empty()) {
-                throw std::invalid_argument("Invalid Host header");
-            }
-
-            host_seen = true;
-        }
-
-        if (lower_name == "content-length") {
-            if (content_length) {
-                throw std::invalid_argument(
-                    "Duplicate Content-Length is not allowed"
-                );
-            }
-
-            std::size_t parsed = 0;
-            const auto* begin = value.data();
-            const auto* end = value.data() + value.size();
-            const auto result = std::from_chars(begin, end, parsed);
-            if (result.ec != std::errc{} || result.ptr != end) {
-                throw std::invalid_argument("Invalid Content-Length");
-            }
-            content_length = parsed;
-        }
-
-        if (lower_name == "transfer-encoding") {
-            throw std::invalid_argument(
-                "Transfer-Encoding is not supported by this HTTP backend"
-            );
-        }
-
-        headers.emplace_back(std::move(lower_name), std::string{value});
-
-        if (bounded_end == header_end) {
-            break;
-        }
-        cursor = bounded_end + 2;
-    }
+    const auto block_start = request_line_end + 2;
+    auto parsed = detail::parse_header_fields(
+        block_start >= header_end
+            ? std::string_view{}
+            : message.substr(block_start, header_end - block_start)
+    );
+    auto& headers = parsed.fields;
+    const auto content_length = parsed.content_length;
+    const auto host_seen = parsed.host_seen;
+    const auto traceparent_count = parsed.traceparent_count;
 
     if (version == "HTTP/1.1" && !host_seen) {
         throw std::invalid_argument(

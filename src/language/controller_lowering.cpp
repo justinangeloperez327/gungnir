@@ -107,7 +107,7 @@ ControllerLoweringResult ControllerLowerer::lower(
 }
 
 ControllerLoweringResult ControllerLowerer::lower(
-    std::string_view source, const Program& program,
+    std::string_view /*source*/, const Program& program,
     const std::vector<Token>& tokens, std::string source_name
 ) const {
     ControllerLoweringResult result;
@@ -153,9 +153,9 @@ ControllerLoweringResult ControllerLowerer::lower(
         }
 
         for (const auto member_index : members) {
-            const auto& node = program.nodes[member_index];
+            const auto& member_node = program.nodes[member_index];
             const auto* declaration =
-                std::get_if<InjectDeclaration>(&node);
+                std::get_if<InjectDeclaration>(&member_node);
 
             if (!declaration) {
                 continue;

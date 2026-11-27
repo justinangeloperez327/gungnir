@@ -50,7 +50,7 @@ MiddlewareLoweringResult MiddlewareLowerer::lower(
 }
 
 MiddlewareLoweringResult MiddlewareLowerer::lower(
-    std::string_view source, const Program& program,
+    std::string_view /*source*/, const Program& program,
     const std::vector<Token>& tokens, std::string source_name
 ) const {
     MiddlewareLoweringResult result;

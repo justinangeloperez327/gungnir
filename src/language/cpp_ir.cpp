@@ -12,7 +12,7 @@
 
 namespace gungnir::language {
 namespace {
-std::string quote(std::string_view value) { std::ostringstream out; out << '"'; for (unsigned char c : value) { if (c == '\\' || c == '"') out << '\\' << c; else if (c == '\n') out << "\\n"; else if (c == '\r') out << "\\r"; else if (c == '\t') out << "\\t"; else if (c < 32) out << '\\' << std::oct << std::setw(3) << std::setfill('0') << unsigned(c) << std::dec; else out << c; } out << '"'; return out.str(); }
+std::string quote(std::string_view value) { std::ostringstream out; out << '"'; for (const char raw : value) { const auto c = static_cast<unsigned char>(raw); if (c == '\\' || c == '"') out << '\\' << c; else if (c == '\n') out << "\\n"; else if (c == '\r') out << "\\r"; else if (c == '\t') out << "\\t"; else if (c < 32) out << '\\' << std::oct << std::setw(3) << std::setfill('0') << unsigned(c) << std::dec; else out << c; } out << '"'; return out.str(); }
 class CppIrLoweringRenderer {
     const ValidatedProject& p;
     const SyntaxProject& s;
@@ -91,7 +91,7 @@ class CppIrLoweringRenderer {
                 return "(" + expr(e.operands[0],plain_assignment,plain_assignment) + " " + e.text + " " + convert(child(1),r.type,p.expressions()[e.operands[1]].type) + ")";
             }
             if (e.text == "??") return "([&]() -> " + type(r.type) + " { auto gnr_optional = " + child(0) + "; if (gnr_optional) return *gnr_optional; return " + child(1) + "; }())";
-            return "(" + expr(e.operands[0],e.text == "=" || e.text.ends_with("=" ) && e.text.size() == 2 && e.text != "==" && e.text != "!=" && e.text != "<=" && e.text != ">=") + " " + e.text + " " + child(1) + ")";
+            return "(" + expr(e.operands[0],e.text == "=" || (e.text.ends_with("=" ) && e.text.size() == 2 && e.text != "==" && e.text != "!=" && e.text != "<=" && e.text != ">=")) + " " + e.text + " " + child(1) + ")";
         case SyntaxExpressionKind::conditional: return "(" + child(0) + " ? " + convert(child(1),r.type,p.expressions()[e.operands[1]].type) + " : " + convert(child(2),r.type,p.expressions()[e.operands[2]].type) + ")";
         case SyntaxExpressionKind::subscript: { const auto name = p.types()[p.expressions()[e.operands[0]].type].name; return name == "Json" || name == "Data" ? "gungnir::language::runtime::lookup(" + child(0) + "," + child(1) + ")" : child(0) + ".at(" + child(1) + ")"; }
         case SyntaxExpressionKind::list: {
@@ -192,7 +192,7 @@ class CppIrLoweringRenderer {
         return {};
     }
     std::string stmt(SyntaxId id) {
-        const auto& node = s.statements[id]; auto block = [&](const auto& body) { std::string result = "{\n"; for (auto id : body) result += stmt(id); return result + "}\n"; };
+        const auto& node = s.statements[id]; auto block = [&](const auto& body) { std::string result = "{\n"; for (auto child : body) result += stmt(child); return result + "}\n"; };
         switch (node.kind) {
         case SyntaxStatementKind::binding: { const auto& b = symbol(p.bindings()[id]); return (b.immutable ? "const " : "") + (p.types()[b.type].name == "Function" ? "auto" : type(b.type)) + " " + b.cpp_name + " = " + convert(expr(node.expression),b.type,p.expressions()[node.expression].type) + ";\n"; }
         case SyntaxStatementKind::expression: return expr(node.expression) + ";\n";
@@ -220,7 +220,7 @@ class CppIrLoweringRenderer {
         case SyntaxStatementKind::if_: return "if (" + expr(node.expression) + ") " + block(node.body) + (node.alternative.empty() ? "" : "else " + block(node.alternative));
         case SyntaxStatementKind::while_: return "while (" + expr(node.expression) + ") " + block(node.body);
         case SyntaxStatementKind::for_in: return "for (const auto& " + node.name + " : " + iteration_range(node.expression) + ") " + block(node.body);
-        case SyntaxStatementKind::for_: { std::string init; for (auto id : node.parts) init += stmt(id); std::string step; for (auto id : node.alternative) { if (!step.empty()) step += ','; step += expr(s.statements[id].expression); } return "{\n" + init + "for (;" + expr(node.expression) + ";" + step + ") " + block(node.body) + "}\n"; }
+        case SyntaxStatementKind::for_: { std::string init; for (auto part : node.parts) init += stmt(part); std::string step; for (auto update : node.alternative) { if (!step.empty()) step += ','; step += expr(s.statements[update].expression); } return "{\n" + init + "for (;" + expr(node.expression) + ";" + step + ") " + block(node.body) + "}\n"; }
         case SyntaxStatementKind::break_: return "break;\n";
         case SyntaxStatementKind::continue_: return "continue;\n";
         }

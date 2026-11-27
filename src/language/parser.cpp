@@ -363,18 +363,18 @@ Expression Parser::parse_expression(std::size_t first, std::size_t last) {
     if (!delimiters.empty())
         error(0, "Expression has an unclosed delimiter", "GNR1011");
     if (significant.size() > 1) {
-        const auto last = significant.size() - 1;
-        const auto& tail = value(last);
-        const bool postfix = last > 0 &&
-            tokens_[significant[last - 1]].offset +
-                tokens_[significant[last - 1]].lexeme.size() ==
-                tokens_[significant[last]].offset &&
-            ((tail == "+" && value(last - 1) == "+") ||
-             (tail == "-" && value(last - 1) == "-"));
+        const auto last_index = significant.size() - 1;
+        const auto& tail = value(last_index);
+        const bool postfix = last_index > 0 &&
+            tokens_[significant[last_index - 1]].offset +
+                tokens_[significant[last_index - 1]].lexeme.size() ==
+                tokens_[significant[last_index]].offset &&
+            ((tail == "+" && value(last_index - 1) == "+") ||
+             (tail == "-" && value(last_index - 1) == "-"));
         if (!postfix && (tail == "=" || tail == "+" || tail == "-" ||
                          tail == "*" || tail == "/" || tail == "%" ||
                          tail == "&" || tail == "|" || tail == "!"))
-            error(last, "Operator is missing its right operand", "GNR1012");
+            error(last_index, "Operator is missing its right operand", "GNR1012");
     }
     std::function<Expression(std::size_t, std::size_t)> parse =
         [&](std::size_t begin, std::size_t end) -> Expression {

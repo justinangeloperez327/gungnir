@@ -39,7 +39,8 @@ String escape_string(std::string_view value) {
     String output;
     output.reserve(value.size() + 8);
 
-    for (const unsigned char character : value) {
+    for (const char raw : value) {
+        const auto character = static_cast<unsigned char>(raw);
         switch (character) {
         case '"':
             output += "\\\"";

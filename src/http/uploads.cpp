@@ -106,8 +106,8 @@ unsigned le16(View bytes, std::size_t at) noexcept { return static_cast<unsigned
 unsigned be16(View bytes, std::size_t at) noexcept { return (static_cast<unsigned>(static_cast<unsigned char>(bytes[at])) << 8) | static_cast<unsigned char>(bytes[at + 1]); }
 std::uint32_t crc32(View bytes) noexcept {
     std::uint32_t crc = 0xffffffffU;
-    for (unsigned char byte : bytes) {
-        crc ^= byte;
+    for (const char raw : bytes) {
+        crc ^= static_cast<unsigned char>(raw);
         for (int i = 0; i < 8; ++i) crc = (crc >> 1) ^ (0xedb88320U & (0U - (crc & 1U)));
     }
     return ~crc;

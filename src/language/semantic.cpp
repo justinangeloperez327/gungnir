@@ -45,12 +45,12 @@ void SemanticIndex::add(const Program& program, std::string_view source_name) {
                 for (const auto& parameter : method->parameters)
                     signature.parameters.push_back(parameter.type_name);
                 methods[name + "::" + method->name].push_back(std::move(signature));
-            } else if (const auto* method = std::get_if<FrameworkMethod>(&member)) {
+            } else if (const auto* framework_method = std::get_if<FrameworkMethod>(&member)) {
                 MethodSignature signature;
-                signature.return_type = method->return_type;
-                for (const auto& parameter : method->parameters)
+                signature.return_type = framework_method->return_type;
+                for (const auto& parameter : framework_method->parameters)
                     signature.parameters.push_back(parameter.type_name);
-                methods[name + "::" + method->name].push_back(std::move(signature));
+                methods[name + "::" + framework_method->name].push_back(std::move(signature));
             }
         }
     }
@@ -122,7 +122,6 @@ std::vector<Diagnostic> SemanticAnalyzer::analyze(
         const auto& members = base ? base->members : framework->members;
         const auto& declaration_name = base
             ? base->class_name : framework->class_name;
-        const auto declaration_kind = base ? base->kind : framework->kind;
         if (!declarations_in_file.insert(declaration_name).second) {
             report(base ? base->span : framework->span,
                    "Duplicate framework declaration '" + declaration_name +
@@ -276,10 +275,10 @@ std::vector<Diagnostic> SemanticAnalyzer::analyze(
                     for (const auto& argument : expression.arguments) {
                         const auto type = infer(argument);
                         if (!type.known()) continue;
-                        const auto name = type.kind == TypeKind::list
+                        const auto element_name = type.kind == TypeKind::list
                             ? "list<" + type.name + ">" : type.name;
-                        if (element.empty()) element = name;
-                        else if (element != name) mixed = true;
+                        if (element.empty()) element = element_name;
+                        else if (element != element_name) mixed = true;
                     }
                     return {TypeKind::list,
                             mixed || expression.arguments.empty() ? "Value" : element,
@@ -293,15 +292,15 @@ std::vector<Diagnostic> SemanticAnalyzer::analyze(
                 if (expression.kind == ExpressionKind::subscript &&
                     expression.arguments.size() == 2) {
                     const auto container = infer(expression.arguments[0]);
-                    const auto index = infer(expression.arguments[1]);
+                    const auto index_type = infer(expression.arguments[1]);
                     if (container.kind == TypeKind::list) {
-                        if (index.known() && index.kind != TypeKind::integer)
+                        if (index_type.known() && index_type.kind != TypeKind::integer)
                             report(expression.arguments[1].span,
                                    "List index must be an integer", "GNR1321");
                         return scalar_type(container.name);
                     }
-                    if (container.kind == TypeKind::map && index.known() &&
-                        index.kind != TypeKind::string) {
+                    if (container.kind == TypeKind::map && index_type.known() &&
+                        index_type.kind != TypeKind::string) {
                         report(expression.arguments[1].span,
                                "Object key must be a string", "GNR1323");
                     }

@@ -453,10 +453,10 @@ ModelLoweringResult ModelLowerer::lower(
         }
 
         for (const auto member_index : members) {
-            const auto& node = program.nodes[member_index];
+            const auto& member_node = program.nodes[member_index];
             if (
                 const auto* configuration =
-                    std::get_if<ModelConfiguration>(&node)
+                    std::get_if<ModelConfiguration>(&member_node)
             ) {
 
                 switch (configuration->kind) {
@@ -485,7 +485,7 @@ ModelLoweringResult ModelLowerer::lower(
 
             if (
                 const auto* relationship =
-                    std::get_if<ModelRelationship>(&node)
+                    std::get_if<ModelRelationship>(&member_node)
             ) {
 
                 auto constructor_args = default_relation_args(
@@ -526,7 +526,7 @@ ModelLoweringResult ModelLowerer::lower(
                 continue;
             }
 
-            const auto* field = std::get_if<ModelField>(&node);
+            const auto* field = std::get_if<ModelField>(&member_node);
             if (!field) {
                 continue;
             }

@@ -218,7 +218,7 @@ public:
                 Callback&
             >;
 
-        using Result =
+        using CallbackValue =
             detail::task_value_t<
                 CallbackTask
             >;
@@ -236,7 +236,7 @@ public:
 
         try {
             if constexpr (
-                std::is_void_v<Result>
+                std::is_void_v<CallbackValue>
             ) {
                 co_await std::invoke(
                     callback

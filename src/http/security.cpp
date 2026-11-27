@@ -828,7 +828,7 @@ MiddlewareHandler request_timing() {
             "server-timing",
             "app;dur=" +
                 std::to_string(
-                    elapsed / 1000.0
+                    static_cast<double>(elapsed) / 1000.0
                 )
         );
 

@@ -31,6 +31,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=Debug
           -DGUNGNIR_BUILD_TESTS=ON
           -DGUNGNIR_BUILD_TOOLS=ON
+          -DGUNGNIR_WARNINGS_AS_ERRORS=ON
       - name: Build all targets
         run: cmake --build build --parallel 4
       - name: Run every registered test
@@ -51,6 +52,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=Debug
           -DGUNGNIR_WITH_SQLITE=ON
           -DGUNGNIR_WITH_PASSWORD=ON
+          -DGUNGNIR_WARNINGS_AS_ERRORS=ON
       - name: Build validation targets
         run: >
           cmake --build build --parallel 2 --target

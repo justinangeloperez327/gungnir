@@ -94,12 +94,12 @@ inline std::vector<ParsedRule> parse_rule_expression(std::string_view field, std
         }
         if (name == "mimetypes") for (const auto& media : rule.arguments) {
             const auto slash = media.find('/');
-            auto token = [](std::string_view part) {
+            auto is_media_token = [](std::string_view part) {
                 return !part.empty() && std::all_of(part.begin(), part.end(), [](char c) {
                     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || std::string_view{"!#$%&'*+-.^_`|~"}.find(c) != std::string_view::npos;
                 });
             };
-            if (slash == std::string::npos || !token(std::string_view{media}.substr(0, slash)) || !token(std::string_view{media}.substr(slash + 1))) throw std::logic_error("Invalid upload media type");
+            if (slash == std::string::npos || !is_media_token(std::string_view{media}.substr(0, slash)) || !is_media_token(std::string_view{media}.substr(slash + 1))) throw std::logic_error("Invalid upload media type");
         }
         if (name == "extensions") for (const auto& extension : rule.arguments) if (!std::all_of(extension.begin(), extension.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); })) throw std::logic_error("Upload extensions must be lower-case letters or digits");
         result.push_back(std::move(rule));

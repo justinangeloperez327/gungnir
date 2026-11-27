@@ -26,7 +26,7 @@ MigrationLoweringResult MigrationLowerer::lower(
 }
 
 MigrationLoweringResult MigrationLowerer::lower(
-    std::string_view source, const Program& program,
+    std::string_view /*source*/, const Program& program,
     const std::vector<Token>& tokens, std::string source_name
 ) const {
     MigrationLoweringResult result;

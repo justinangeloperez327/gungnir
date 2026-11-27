@@ -22,8 +22,8 @@ struct Syntax {
             if (input.source[i] == '\n') lines.push_back(i + 1);
     }
     Location location(std::size_t offset) const {
-        auto line = std::upper_bound(lines.begin(), lines.end(), offset) - lines.begin();
-        return {static_cast<std::size_t>(line), offset - lines[line - 1] + 1};
+        const auto line = static_cast<std::size_t>(std::upper_bound(lines.begin(), lines.end(), offset) - lines.begin());
+        return {line, offset - lines[line - 1] + 1};
     }
     [[noreturn]] void error(std::size_t offset, String message) const { fail(file, location(offset), std::move(message)); }
     void node(std::size_t offset, unsigned depth) {

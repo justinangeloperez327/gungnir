@@ -40,8 +40,9 @@ std::string path_from_uri(std::string_view uri) {
 std::string uri_from_path(const std::string& path) {
     static constexpr char hex[]="0123456789ABCDEF"; std::string result="file://";
     if (!path.starts_with('/')) result+='/';
-    for(unsigned char c:path) if(std::isalnum(c) || c=='/' || c==':' || c=='-' || c=='_' || c=='.' || c=='~') result+=c;
-        else { result+='%'; result+=hex[c>>4]; result+=hex[c&15]; }
+    for(const char raw:path) { const auto c=static_cast<unsigned char>(raw);
+        if(std::isalnum(c) || c=='/' || c==':' || c=='-' || c=='_' || c=='.' || c=='~') result+=raw;
+        else { result+='%'; result+=hex[c>>4]; result+=hex[c&15]; } }
     return result;
 }
 // UTF-8 source offsets and UTF-16 LSP code units. Never split a surrogate pair.
@@ -61,7 +62,7 @@ std::size_t offset(std::string_view text,const Json& pos) {
 Json range(std::string_view text,std::size_t begin,std::size_t end) { return Json::object({{"start",position(text,begin)},{"end",position(text,end)}}); }
 bool safe_identifier(std::string_view name) {
     if(name.empty() || name.size()>128 || (!std::isalpha(static_cast<unsigned char>(name.front())) && name.front()!='_')) return false;
-    for(unsigned char c:name) if(!std::isalnum(c) && c!='_') return false;
+    for(const char c:name) if(!std::isalnum(static_cast<unsigned char>(c)) && c!='_') return false;
     static const std::set<std::string_view> reserved{
         "model","controller","migration","middleware","policy","event","listener","notification",
         "mail","job","function","import","const","let","return","if","else","for","while",
@@ -119,7 +120,7 @@ class Server {
     Json symbol(const language::DocumentSymbol& s) const {
         const auto& text=sources.at(s.range.file); Json::Array children;
         for(const auto& child:s.children) children.push_back(symbol(child));
-        return Json::object({{"name",s.name},{"detail",s.detail},{"kind",num(s.kind)},{"range",range(text,s.range.begin,s.range.end)},{"selectionRange",range(text,s.selection.begin,s.selection.end)},{"children",Json::array(std::move(children))}});
+        return Json::object({{"name",s.name},{"detail",s.detail},{"kind",num(static_cast<std::size_t>(s.kind))},{"range",range(text,s.range.begin,s.range.end)},{"selectionRange",range(text,s.selection.begin,s.selection.end)},{"children",Json::array(std::move(children))}});
     }
     bool dispatch(const Json& message) {
         const auto* id=message.get("id"); const auto* method=message.get("method");
@@ -200,7 +201,7 @@ class Server {
                             {"range",range(source->second,hit.begin,hit.end)},{"newText",replacement}}));
                     }
                     Json::Object changes;
-                    for(auto& [uri,edits]:collected) changes[uri]=Json::array(std::move(edits));
+                    for(auto& [edit_uri,edits]:collected) changes[edit_uri]=Json::array(std::move(edits));
                     reply(*id,Json::object({{"changes",Json::object(std::move(changes))}}));
                 }
             } else if(name=="textDocument/signatureHelp") {
@@ -208,7 +209,7 @@ class Server {
                 if(!signature) reply(*id,nullptr);
                 else {
                     Json::Array parameters;
-                    for(const auto& name:signature->parameters) parameters.push_back(Json::object({{"label",name}}));
+                    for(const auto& parameter:signature->parameters) parameters.push_back(Json::object({{"label",parameter}}));
                     reply(*id,Json::object({{"signatures",Json::array(Json::Array{
                         Json::object({{"label",signature->label},{"parameters",Json::array(std::move(parameters))}})})},
                         {"activeSignature",num(0)},{"activeParameter",num(signature->active_parameter)}}));
@@ -222,7 +223,7 @@ class Server {
                 else if(info->definition.file.empty() || !sources.contains(info->definition.file)) reply(*id,nullptr);
                 else reply(*id,Json::object({{"uri",uri_from_path(info->definition.file)},{"range",range(sources.at(info->definition.file),info->definition.begin,info->definition.end)}}));
             } else if(name=="textDocument/completion") {
-                Json::Array items; for(const auto& item:language.completions(path,offset(current.text,field(params,"position")))) items.push_back(Json::object({{"label",item.label},{"detail",item.detail},{"kind",num(item.kind)}}));
+                Json::Array items; for(const auto& item:language.completions(path,offset(current.text,field(params,"position")))) items.push_back(Json::object({{"label",item.label},{"detail",item.detail},{"kind",num(static_cast<std::size_t>(item.kind))}}));
                 reply(*id,Json::object({{"isIncomplete",false},{"items",Json::array(std::move(items))}}));
             } else error(*id,-32601,"Method not found");
         } catch(const std::exception& e) { if(id) error(*id,-32602,e.what()); }

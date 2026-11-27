@@ -47,8 +47,8 @@ public:
     std::size_t nesting_depth = 0;
     std::size_t source_size = 0;
     std::string file;
-    Reader(std::string_view source, std::string file, std::string module)
-        : source_size(source.size()), file(std::move(file)) {
+    Reader(std::string_view source, std::string file_name, std::string module)
+        : source_size(source.size()), file(std::move(file_name)) {
         auto input = Lexer{source}.tokenize(&result.diagnostics, this->file, true);
         static const std::unordered_set<std::string> pairs{
             "::", "=>", "??", "?.", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/="};

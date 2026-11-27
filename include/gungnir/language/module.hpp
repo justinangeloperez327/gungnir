@@ -37,7 +37,8 @@ public:
                 throw std::invalid_argument("Invalid module name: " + std::string{name});
             relative /= part; part.clear();
         };
-        for (const unsigned char c : name) {
+        for (const char raw : name) {
+            const auto c = static_cast<unsigned char>(raw);
             if (c == '.') push();
             else if (std::isalnum(c) || c == '_') part += static_cast<char>(c);
             else throw std::invalid_argument("Invalid module name: " + std::string{name});

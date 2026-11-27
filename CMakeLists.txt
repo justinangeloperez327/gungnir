@@ -43,6 +43,11 @@ if(GUNGNIR_APPLICATION_SDK)
 endif()
 
 option(GUNGNIR_BUILD_TESTS "Build Gungnir tests" ON)
+option(
+    GUNGNIR_WARNINGS_AS_ERRORS
+    "Treat compiler warnings in Gungnir's own libraries as errors"
+    OFF
+)
 option(GUNGNIR_BUILD_TOOLS "Build Gungnir command-line tools" ON)
 option(
     GUNGNIR_BUILD_BENCHMARKS
@@ -300,7 +305,16 @@ add_library(gungnir
     src/http/uploads.cpp
     src/http/cookie.cpp
     src/http/response.cpp
-    src/http/server.cpp
+    src/http/server/dispatch.cpp
+    src/http/server/framing.cpp
+    src/http/server/http2.cpp
+    src/http/server/io.cpp
+    src/http/server/lifecycle.cpp
+    src/http/server/reactor.cpp
+    src/http/server/server.cpp
+    src/http/server/socket.cpp
+    src/http/server/tls.cpp
+    src/http/server/websocket.cpp
     src/http/security.cpp
     src/http/websocket.cpp
     src/migration/column.cpp
@@ -317,7 +331,19 @@ add_library(gungnir
     src/security/security.cpp
     src/scheduler/iana_timezone.cpp
     src/session/middleware.cpp
-    src/storage/local_disk.cpp
+    src/storage/local_disk/cleanup.cpp
+    src/storage/local_disk/copy.cpp
+    src/storage/local_disk/exists.cpp
+    src/storage/local_disk/files.cpp
+    src/storage/local_disk/get.cpp
+    src/storage/local_disk/local_disk.cpp
+    src/storage/local_disk/move.cpp
+    src/storage/local_disk/native_posix.cpp
+    src/storage/local_disk/native_windows.cpp
+    src/storage/local_disk/paths.cpp
+    src/storage/local_disk/put.cpp
+    src/storage/local_disk/remove.cpp
+    src/storage/local_disk/size.cpp
     src/validation/validator.cpp
     src/view/spear_parser.cpp
     src/view/spear_renderer.cpp
@@ -382,7 +408,17 @@ add_library(gungnir-language
     src/language/cpp_ir_verifier.cpp
     src/language/emitter.cpp
     src/language/syntax.cpp
-    src/language/validated.cpp
+    src/language/validated/calls.cpp
+    src/language/validated/contracts.cpp
+    src/language/validated/engine.cpp
+    src/language/validated/expressions.cpp
+    src/language/validated/flow.cpp
+    src/language/validated/index.cpp
+    src/language/validated/relationships.cpp
+    src/language/validated/routing.cpp
+    src/language/validated/statements.cpp
+    src/language/validated/types.cpp
+    src/language/validated/validated.cpp
     src/language/lexer.cpp
     src/language/lsp.cpp
     src/language/middleware_lowering.cpp
@@ -913,164 +949,50 @@ if(GUNGNIR_WITH_OTLP)
     )
 endif()
 
-if(MSVC)
-    target_compile_options(gungnir PRIVATE /W4 /permissive-)
-    target_compile_options(gungnir-orm PRIVATE /W4 /permissive-)
-    target_compile_options(gungnir-language PRIVATE /W4 /permissive-)
-    target_compile_options(gungnir-cli-support PRIVATE /W4 /permissive-)
-
-    if(GUNGNIR_WITH_POSTGRESQL)
+# Warning policy for Gungnir's own libraries. Partial aggregate
+# initialization that relies on default member initializers is the house
+# style, so -Wmissing-field-initializers is disabled rather than worked around.
+function(gungnir_target_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+        if(GUNGNIR_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE /WX)
+        endif()
+    else()
         target_compile_options(
-            gungnir-postgresql
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-
-    if(GUNGNIR_WITH_MYSQL)
-        target_compile_options(
-            gungnir-mysql
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-
-    if(GUNGNIR_WITH_SQLSERVER)
-        target_compile_options(
-            gungnir-sqlserver
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-
-    if(GUNGNIR_WITH_MONGODB)
-        target_compile_options(
-            gungnir-mongodb
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-
-    if(GUNGNIR_WITH_REDIS)
-        target_compile_options(
-            gungnir-redis
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-
-    if(GUNGNIR_WITH_SMTP)
-        target_compile_options(
-            gungnir-smtp
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-
-    if(GUNGNIR_WITH_OTLP)
-        target_compile_options(
-            gungnir-otlp
-            PRIVATE
-                /W4
-                /permissive-
-        )
-    endif()
-else()
-    target_compile_options(gungnir PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    target_compile_options(gungnir-orm PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    target_compile_options(gungnir-language PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    target_compile_options(gungnir-cli-support PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-
-    if(GUNGNIR_WITH_POSTGRESQL)
-        target_compile_options(
-            gungnir-postgresql
+            ${target}
             PRIVATE
                 -Wall
                 -Wextra
                 -Wpedantic
                 -Wconversion
                 -Wshadow
+                -Wno-missing-field-initializers
         )
+        if(GUNGNIR_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
     endif()
+endfunction()
 
-    if(GUNGNIR_WITH_MYSQL)
-        target_compile_options(
-            gungnir-mysql
-            PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wshadow
-        )
+foreach(
+    gungnir_warning_target
+    gungnir
+    gungnir-orm
+    gungnir-language
+    gungnir-cli-support
+    gungnir-postgresql
+    gungnir-mysql
+    gungnir-sqlserver
+    gungnir-mongodb
+    gungnir-redis
+    gungnir-smtp
+    gungnir-otlp
+)
+    if(TARGET ${gungnir_warning_target})
+        gungnir_target_warnings(${gungnir_warning_target})
     endif()
-
-    if(GUNGNIR_WITH_SQLSERVER)
-        target_compile_options(
-            gungnir-sqlserver
-            PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wshadow
-        )
-    endif()
-
-    if(GUNGNIR_WITH_MONGODB)
-        target_compile_options(
-            gungnir-mongodb
-            PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wshadow
-        )
-    endif()
-
-    if(GUNGNIR_WITH_REDIS)
-        target_compile_options(
-            gungnir-redis
-            PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wshadow
-        )
-    endif()
-
-    if(GUNGNIR_WITH_SMTP)
-        target_compile_options(
-            gungnir-smtp
-            PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wshadow
-        )
-    endif()
-
-    if(GUNGNIR_WITH_OTLP)
-        target_compile_options(
-            gungnir-otlp
-            PRIVATE
-                -Wall
-                -Wextra
-                -Wpedantic
-                -Wconversion
-                -Wshadow
-        )
-    endif()
-endif()
+endforeach()
 
 if(GUNGNIR_BUILD_TOOLS)
     add_executable(gungnirc tools/gungnirc.cpp)

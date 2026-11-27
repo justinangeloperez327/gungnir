@@ -39,10 +39,10 @@ std::optional<std::string> decode_parameter(std::string_view value) {
         return -1;
     };
     for (std::size_t i = 0; i < value.size(); ++i) {
-        unsigned char c = value[i];
+        auto c = static_cast<unsigned char>(value[i]);
         if (c == '%') {
             if (i+2 >= value.size()) return {};
-            const auto high = hex(value[i+1]), low = hex(value[i+2]);
+            const auto high = hex(static_cast<unsigned char>(value[i+1])), low = hex(static_cast<unsigned char>(value[i+2]));
             if (high < 0 || low < 0) return {};
             c = static_cast<unsigned char>((high << 4) | low); i += 2;
         }
@@ -56,7 +56,8 @@ std::string encode_parameter(std::string_view value) {
     if (value.empty()) throw std::invalid_argument("Named route parameters cannot be empty");
     static constexpr char hex[] = "0123456789ABCDEF";
     std::string result;
-    for (unsigned char c : value) {
+    for (const char raw : value) {
+        const auto c = static_cast<unsigned char>(raw);
         if (c < 32 || c == 127) throw std::invalid_argument("Named route parameters cannot contain control characters");
         if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_' || c == '~') result += static_cast<char>(c);
         else { result += '%'; result += hex[c >> 4]; result += hex[c & 15]; }

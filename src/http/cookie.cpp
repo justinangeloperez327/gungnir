@@ -9,7 +9,7 @@ std::string serialize_cookie(const Cookie& cookie) {
     const auto token = [](unsigned char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
                (c >= '0' && c <= '9') ||
-               std::string_view{"!#$%&'*+-.^_`|~"}.find(c) != std::string_view::npos;
+               std::string_view{"!#$%&'*+-.^_`|~"}.find(static_cast<char>(c)) != std::string_view::npos;
     };
     const auto attribute = [](std::string_view value) {
         return std::all_of(value.begin(), value.end(), [](unsigned char c) {
@@ -34,7 +34,7 @@ std::string serialize_cookie(const Cookie& cookie) {
         }
         return true;
     };
-    const auto value = [](std::string_view value) {
+    const auto valid_value = [](std::string_view value) {
         if (value.size() >= 2 && value.front() == '"' && value.back() == '"') {
             value.remove_prefix(1);
             value.remove_suffix(1);
@@ -53,7 +53,7 @@ std::string serialize_cookie(const Cookie& cookie) {
 
     if (cookie.name.empty() ||
         !std::all_of(cookie.name.begin(), cookie.name.end(), token) ||
-        !value(cookie.value) || !attribute(cookie.path) ||
+        !valid_value(cookie.value) || !attribute(cookie.path) ||
         (cookie.domain && !domain(*cookie.domain)) ||
         (cookie.same_site == SameSite::none && !cookie.secure) ||
         (secure_prefix && !cookie.secure) ||

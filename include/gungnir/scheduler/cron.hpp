@@ -211,8 +211,7 @@ private:
         const std::array<
             std::string_view,
             12
-        >* names = nullptr,
-        bool weekday = false
+        >* names = nullptr
     ) {
         const auto normalized =
             uppercase(value);
@@ -341,8 +340,7 @@ private:
         const std::array<
             std::string_view,
             12
-        >* names = nullptr,
-        bool weekday = false
+        >* names = nullptr
     ) {
         Field field;
         field.minimum = minimum;
@@ -441,8 +439,7 @@ private:
                             token,
                             minimum,
                             maximum,
-                            names,
-                            weekday
+                            names
                         );
 
                     field.values[
@@ -474,8 +471,7 @@ private:
                             ),
                             minimum,
                             maximum,
-                            names,
-                            weekday
+                            names
                         );
 
                     const auto last =
@@ -485,8 +481,7 @@ private:
                             ),
                             minimum,
                             maximum,
-                            names,
-                            weekday
+                            names
                         );
 
                     enable_range(
@@ -654,8 +649,7 @@ private:
                 fields[4],
                 0,
                 7,
-                &weekday_names,
-                true
+                &weekday_names
             );
     }
 
