@@ -1,5 +1,7 @@
 # Queues and Jobs
 
+> **Preview.** This feature is outside the stable core; its API may change in a minor release. See [Stability](stability.md).
+
 Jobs carry immutable data to a worker. Injected services are excluded from the payload and resolved in the worker's application when it reconstructs the job.
 
 ```gnr

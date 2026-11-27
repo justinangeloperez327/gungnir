@@ -1,5 +1,7 @@
 # Mail
 
+> **Preview.** This feature is outside the stable core; its API may change in a minor release. See [Stability](stability.md).
+
 Gungnir provides structured mail declarations and native transports for composing and sending application email.
 
 Typed delivery requires a v1.0.1 or newer SDK. The older v1.0.0 core package

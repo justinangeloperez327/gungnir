@@ -1,5 +1,7 @@
 # External observability
 
+> **Preview.** This feature is outside the stable core; its API may change in a minor release. See [Stability](stability.md).
+
 Generated applications can send traces and metrics to an OpenTelemetry Collector
 with the optional `gungnir::otlp` adapter. `Logger` can write newline-delimited
 JSON to a process stream for a platform log agent. The native instrumentation and

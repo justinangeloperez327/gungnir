@@ -7,7 +7,7 @@ language with familiar models, controllers, routes, middleware, validation,
 authentication and database access. Applications compile into native C++23
 executables.
 
-> Project status: **Stable 1.0.3**. See the release scope and known limitations in the [installation guide](docs/release-v1.0.3.md).
+> Project status: **1.0.3 — stable core, preview extensions.** The language, compiler, HTTP/1.1 runtime and SQLite ORM are stable. External database adapters, Redis, queues, mail, HTTP/2 and WebSocket are preview. See [Stability](docs/stability.md) and the [release notes](docs/release-v1.0.3.md).
 
 ## What an application looks like
 
@@ -116,5 +116,6 @@ or open the [Documentation Index](docs/README.md) to browse the framework:
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) ·
 [Security](SECURITY.md) · [Support](SUPPORT.md) · [License](LICENSE)
 
-Gungnir uses the stable **1.0 language and native API contract**.
+Gungnir uses the stable **1.0 language and native API contract**; see
+[Stability](docs/stability.md) for which features are stable and which are preview.
 Generated application code should be rebuilt with the matching SDK.

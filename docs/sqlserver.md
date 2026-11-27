@@ -1,5 +1,7 @@
 # SQL Server Adapter
 
+> **Preview.** This feature is outside the stable core; its API may change in a minor release. See [Stability](stability.md).
+
 > This guide describes the 1.0 contract and its documented limits. See [release scope](release-v1.md).
 
 ## Current behavior

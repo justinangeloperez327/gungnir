@@ -6,6 +6,8 @@ Core and application SDKs are available for Windows and Linux. The application
 SDK bundles SQLite persistence and OpenSSL password hashing.
 The language, compiler, diagnostic and native API contracts remain `1.0`;
 the native ABI epoch remains `1`.
+The stable guarantee covers the core only; external adapters, Redis, queues,
+mail, HTTP/2 and WebSocket are preview. See [Stability](stability.md).
 
 ## Downloads
 

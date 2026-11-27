@@ -200,7 +200,7 @@ def check_identity_contract(
             f"Release channel must be stable, got {release_channel}",
         )
 
-    expected_status = "Project status: **Stable 1.0.3**"
+    expected_status = "Project status: **1.0.3 — stable core, preview extensions.**"
 
     if expected_status not in readme:
         fail(errors, f"README.md must contain: {expected_status}")

@@ -82,7 +82,8 @@ project, build it and run the local server.
 - [Production Resilience](production-resilience.md) — health and capacity limits
 - [Application Performance](application-performance.md) — run the load measurement tool
 - [Native API and ABI](native-api-abi.md) — native compatibility
-- [Stability](stability.md) — compatibility and version contracts
+- [Stability](stability.md) — stable core, preview features and version contracts
+- [Decision: keep the .gnr language](decisions/0001-keep-gnr-language.md) — why the language stays and its limits
 - [Upgrading](upgrading.md) — rebuild applications with a different SDK
 - [Version 1.0.3 Installation](release-v1.0.3.md) — current binary downloads and their scope
 - [Version 1.0.2 Installation](release-v1.0.2.md) — previous compiler and runtime fixes

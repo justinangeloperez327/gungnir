@@ -82,13 +82,13 @@ def main() -> int:
 
     require(
         errors,
-        "Project status: **Stable 1.0.3**" in readme,
-        "README must identify the stable release",
+        "Project status: **1.0.3 — stable core, preview extensions.**" in readme,
+        "README must identify the release and its stability tiers",
     )
     require(
         errors,
-        "See the release scope and known limitations" in readme,
-        "README must explain the 1.0 release rule",
+        "[Stability](docs/stability.md)" in readme,
+        "README must link the stable-core and preview definitions",
     )
 
     forbidden_current = (

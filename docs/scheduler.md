@@ -1,5 +1,7 @@
 # Scheduler
 
+> **Preview.** This feature is outside the stable core; its API may change in a minor release. See [Stability](stability.md).
+
 Define the application's schedule in `routes/console.gnr` using `function void schedule(Scheduler schedule)`. Import job modules used by that function. Generated applications invoke it once during boot after listener/job registration and the native bootstrap hook.
 
 ```gnr

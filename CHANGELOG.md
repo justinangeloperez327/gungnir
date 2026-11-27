@@ -12,6 +12,15 @@ For installation and usage instructions, see the [README](README.md) and
   reject non-finite defaults; escape backslashes in MySQL string defaults.
 - Validate migration identifiers with the same rules as ORM identifiers.
 - Run every registered test in CI with a full GCC build.
+- Define a stable core (language, compiler, native API, HTTP/1.1 runtime,
+  SQLite ORM) and mark external adapters, Redis, queues, mail, HTTP/2 and
+  WebSocket as preview. See [Stability](docs/stability.md).
+- Share one HTTP header parser between request framing and dispatch.
+- Split the HTTP server, local disk storage and program validator sources
+  into per-area translation units.
+- Add `GUNGNIR_WARNINGS_AS_ERRORS` and build the libraries warning-free with
+  GCC and Clang.
+- Record the decision to keep the `.gnr` language and the limits on it.
 
 ## 1.0.3 — 2026-10-27
 

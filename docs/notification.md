@@ -1,5 +1,7 @@
 # Notifications
 
+> **Preview.** This feature is outside the stable core; its API may change in a minor release. See [Stability](stability.md).
+
 Notifications deliver application messages to a recipient through one or more channels.
 
 Typed delivery requires a current-source SDK. See
