@@ -463,7 +463,18 @@ add_library(gungnir-language
     src/language/middleware_lowering.cpp
     src/language/migration_lowering.cpp
     src/language/model_lowering.cpp
-    src/language/parser.cpp
+    src/language/parser/controllers.cpp
+    src/language/parser/expressions.cpp
+    src/language/parser/framework.cpp
+    src/language/parser/model_members/configuration.cpp
+    src/language/parser/model_members/id.cpp
+    src/language/parser/model_members/model_members.cpp
+    src/language/parser/model_members/relationship.cpp
+    src/language/parser/parser.cpp
+    src/language/parser/route_declaration/route_declaration.cpp
+    src/language/parser/statements.cpp
+    src/language/parser/support.cpp
+    src/language/parser/tokens.cpp
     src/language/semantic/infer.cpp
     src/language/semantic/members.cpp
     src/language/semantic/method_checker.cpp

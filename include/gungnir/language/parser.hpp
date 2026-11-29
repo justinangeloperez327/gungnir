@@ -72,6 +72,23 @@ private:
         std::size_t body_open,
         std::size_t body_close
     );
+    bool parse_model_configuration(const std::string& class_name, std::size_t body_close, std::size_t& cursor, const std::optional<ModelConfigurationKind>& configuration);
+    bool parse_model_id(const std::string& class_name, std::size_t body_close, std::size_t& cursor, std::unordered_set<std::string>& field_names);
+    struct RelationshipMethod {
+        std::size_t factory;
+        std::size_t method_close;
+        ModelRelationshipKind kind;
+    };
+    std::optional<RelationshipMethod> relationship_method(
+        std::size_t cursor,
+        std::size_t body_close
+    ) const;
+    bool string_arguments(
+        std::size_t open,
+        std::size_t close,
+        std::vector<std::string>& arguments
+    ) const;
+    bool parse_model_relationship(const std::string& class_name, std::size_t body_close, std::size_t& cursor, std::unordered_set<std::string>& relationship_names);
     void parse_controller_members(
         const std::string& class_name,
         std::size_t body_open,
