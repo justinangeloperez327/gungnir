@@ -408,8 +408,26 @@ add_library(gungnir-language
     src/language/cpp_ir_verifier.cpp
     src/language/emitter.cpp
     src/language/syntax.cpp
-    src/language/validated/calls.cpp
-    src/language/validated/contracts.cpp
+    src/language/validated/calls/calls.cpp
+    src/language/validated/calls/collections.cpp
+    src/language/validated/calls/errors.cpp
+    src/language/validated/calls/http.cpp
+    src/language/validated/calls/orm.cpp
+    src/language/validated/calls/receiver.cpp
+    src/language/validated/calls/routing.cpp
+    src/language/validated/calls/schema.cpp
+    src/language/validated/calls/services.cpp
+    src/language/validated/calls/validation.cpp
+    src/language/validated/contracts/contracts.cpp
+    src/language/validated/contracts/event.cpp
+    src/language/validated/contracts/handler.cpp
+    src/language/validated/contracts/mail.cpp
+    src/language/validated/contracts/metadata.cpp
+    src/language/validated/contracts/middleware.cpp
+    src/language/validated/contracts/migration.cpp
+    src/language/validated/contracts/model.cpp
+    src/language/validated/contracts/notification.cpp
+    src/language/validated/contracts/policy.cpp
     src/language/validated/engine.cpp
     src/language/validated/expressions.cpp
     src/language/validated/flow.cpp

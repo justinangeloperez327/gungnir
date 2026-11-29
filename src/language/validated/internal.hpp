@@ -22,6 +22,46 @@ namespace gungnir::language {
 namespace validated_internal {
 std::string namespace_name(std::string_view module);
 std::string snake(std::string value);
+// State shared by the steps that resolve one call expression.
+struct CallSite {
+    SyntaxId id;
+    std::optional<TypeId> expected;
+    SyntaxExpression e;       // the call expression
+    SyntaxExpression callee;  // its callee operand
+    SymbolId callable_id = invalid_id;
+    TypeId receiver = invalid_id;
+    SyntaxId receiver_expression = invalid_id;
+    std::string name;
+    std::size_t count = 0;    // number of arguments
+    std::vector<TypeId> argument_types;
+};
+
+// Key, timestamp and soft-delete settings read from model metadata.
+struct ModelSettings {
+    std::string primary = "id";
+    bool incrementing = true;
+    bool incrementing_explicit = false;
+    bool timestamps = false;
+    bool soft_deletes = false;
+    std::string created = "created_at";
+    std::string updated = "updated_at";
+};
+
+// Metadata names a model declaration may set.
+inline const std::unordered_set<std::string> model_metadata_names{
+            "table",
+            "connection",
+            "fillable",
+            "hidden",
+            "visible",
+            "casts",
+            "timestamps",
+            "softDeletes",
+            "primaryKey",
+            "incrementing", "guarded", "perPage", "createdAt", "updatedAt", "dateFormat",
+            "attributes", "appends", "with", "withCount", "touches"
+        };
+
 } // namespace validated_internal
 
 using namespace validated_internal;
@@ -107,6 +147,36 @@ public:
     void validation_definitions(SyntaxId id, bool registry);
     void validation_predicate(SyntaxId id);
     TypeId call(SyntaxId id, std::optional<TypeId> expected);
+    void call_arity(const CallSite& site, std::size_t low, std::size_t high);
+    TypeId finish_builtin_call(
+        CallSite& site,
+        TypeId result,
+        std::string cpp,
+        std::vector<std::optional<TypeId>> contexts = {}
+    );
+    std::optional<TypeId> call_receiver_method(CallSite& site);
+    std::optional<TypeId> call_error_method(CallSite& site);
+    std::optional<TypeId> call_database_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_mail_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_application_service_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_background_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_validator_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_validation_result_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_uploaded_file_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_route_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_cache_lock_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_storage_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_authentication_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_password_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_schema_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_request_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_response_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_json_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_session_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_response_cookie_method(CallSite& site, const ResolvedType& t);
+    std::optional<TypeId> call_relation_method(CallSite& site, const ResolvedType& t, bool relation_type);
+    std::optional<TypeId> call_query_method(CallSite& site, const ResolvedType& t, bool model);
+    std::optional<TypeId> call_collection_method(CallSite& site, const ResolvedType& t);
     struct FlowResult {
         bool falls_through{true};
         bool returns{false};
@@ -138,6 +208,33 @@ public:
     void invalidate_facts(const NullFacts& writes);
     void statements(const std::vector<SyntaxId>& body);
     void contracts(std::size_t d);
+    void contracts_event(std::size_t d);
+    void contracts_middleware(std::size_t d);
+    void contracts_migration(std::size_t d);
+    void contracts_handler(std::size_t d);
+    void contracts_policy(std::size_t d);
+    void contracts_notification(std::size_t d);
+    void contracts_mail(std::size_t d);
+    void contracts_metadata(std::size_t d);
+    void contracts_metadata_entry(
+        std::size_t d,
+        const MetadataSyntax& metadata,
+        std::unordered_set<std::string>& metadata_names
+    );
+    bool check_model_metadata_value(
+        const MetadataSyntax& metadata,
+        const SyntaxExpression& expr
+    );
+    void contracts_model(std::size_t d);
+    void contracts_model_members(std::size_t d);
+    ModelSettings model_settings(std::size_t d);
+    TypeId model_field_type(std::size_t d, std::string_view name);
+    void contracts_model_casts(std::size_t d);
+    void contracts_model_keys(std::size_t d, const ModelSettings& settings);
+    void contracts_model_entries(std::size_t d);
+    void contracts_model_lifecycle(std::size_t d, const ModelSettings& settings);
+    std::size_t contract_method_index(std::size_t d, std::string_view name);
+    bool is_model_type(TypeId id);
 
     void declaration_dependencies();
     void mark_route_expression(SyntaxId id);
