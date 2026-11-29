@@ -311,6 +311,9 @@ add_library(gungnir
     src/http/server/io.cpp
     src/http/server/lifecycle.cpp
     src/http/server/reactor.cpp
+    src/http/server/reactor_loop/drain.cpp
+    src/http/server/reactor_loop/poll.cpp
+    src/http/server/reactor_loop/reactor_loop.cpp
     src/http/server/server.cpp
     src/http/server/socket.cpp
     src/http/server/tls.cpp
@@ -404,7 +407,25 @@ add_library(gungnir-language
     src/language/bootstrap_lowering.cpp
     src/language/controller_lowering.cpp
     src/language/compiler.cpp
-    src/language/cpp_ir.cpp
+    src/language/cpp_ir/class_declaration/class_declaration.cpp
+    src/language/cpp_ir/class_declaration/constructors.cpp
+    src/language/cpp_ir/class_declaration/fields.cpp
+    src/language/cpp_ir/class_declaration/head.cpp
+    src/language/cpp_ir/class_declaration/job.cpp
+    src/language/cpp_ir/class_declaration/listener.cpp
+    src/language/cpp_ir/class_declaration/mail.cpp
+    src/language/cpp_ir/class_declaration/metadata.cpp
+    src/language/cpp_ir/class_declaration/methods.cpp
+    src/language/cpp_ir/class_declaration/notification.cpp
+    src/language/cpp_ir/class_declaration/policy.cpp
+    src/language/cpp_ir/class_declaration/relations.cpp
+    src/language/cpp_ir/class_declaration/services.cpp
+    src/language/cpp_ir/cpp_ir.cpp
+    src/language/cpp_ir/declarations.cpp
+    src/language/cpp_ir/expressions.cpp
+    src/language/cpp_ir/functions.cpp
+    src/language/cpp_ir/statements.cpp
+    src/language/cpp_ir/support.cpp
     src/language/cpp_ir_verifier.cpp
     src/language/emitter.cpp
     src/language/syntax.cpp

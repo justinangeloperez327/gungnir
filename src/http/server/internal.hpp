@@ -966,6 +966,10 @@ public:
 #endif
 
     void reactor_loop();
+    void begin_drain(std::optional<Clock::time_point>& drain_deadline, Clock::time_point now);
+    bool expire_drain(const std::optional<Clock::time_point>& drain_deadline, Clock::time_point now);
+    void append_connection_descriptors(std::vector<PollFd>& descriptors);
+    void service_ready_connections(std::vector<PollFd>& descriptors, std::size_t offset, std::size_t count);
 
     void accept_ready();
 
