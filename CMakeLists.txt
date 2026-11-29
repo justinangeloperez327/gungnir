@@ -464,8 +464,18 @@ add_library(gungnir-language
     src/language/migration_lowering.cpp
     src/language/model_lowering.cpp
     src/language/parser.cpp
-    src/language/semantic.cpp
-    src/language/transpiler.cpp
+    src/language/semantic/infer.cpp
+    src/language/semantic/members.cpp
+    src/language/semantic/method_checker.cpp
+    src/language/semantic/semantic.cpp
+    src/language/semantic/support.cpp
+    src/language/transpiler/for_initializers.cpp
+    src/language/transpiler/framework_edits.cpp
+    src/language/transpiler/literals.cpp
+    src/language/transpiler/lowerings.cpp
+    src/language/transpiler/nesting.cpp
+    src/language/transpiler/support.cpp
+    src/language/transpiler/transpiler.cpp
     src/language/validation_lowering.cpp
     src/language/view_lowering.cpp
 )
