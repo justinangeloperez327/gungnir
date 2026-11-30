@@ -39,6 +39,12 @@ std::string framework_base(FrameworkBaseKind kind, std::string_view name);
 void check_declaration_nesting(const ParseResult& parsed, const std::vector<const Token*>& significant, const std::function<void(const Token&, std::string)>& unsupported);
 void append_framework_edits(const ParseResult& parsed, std::vector<SourceEdit>& edits);
 void lower_list_literals(ParseResult& parsed, const std::vector<Token>& tokens, const std::string& source_name, std::vector<SourceEdit>& edits);
+void declare_for_initializers_in(
+    const std::vector<Token>& tokens,
+    std::vector<SourceEdit>& edits,
+    const std::vector<MethodStatement>& statements,
+    std::unordered_set<std::string> visible
+);
 void declare_for_initializers(const ParseResult& parsed, const std::vector<Token>& tokens, std::vector<SourceEdit>& edits);
 
 // Results of the source lowerers, in the order they run.

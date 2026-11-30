@@ -14,6 +14,6 @@ Declared instance methods require a mutable receiver. Use a `let` binding when c
 - [Structured compiler tests](../tests/structured_language.cpp)
 
 - [include/gungnir/language/ast.hpp](../include/gungnir/language/ast.hpp)
-- [src/language/parser.cpp](../src/language/parser.cpp)
+- [src/language/parser/](../src/language/parser/)
 
 See [Documentation](README.md) and [Getting Started](getting-started.md).

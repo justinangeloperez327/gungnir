@@ -31,6 +31,6 @@ String interpolation, general native operators, safe optional method calls and g
 - [Structured compiler tests](../tests/structured_language.cpp)
 
 - [include/gungnir/language/ast.hpp](../include/gungnir/language/ast.hpp)
-- [src/language/parser.cpp](../src/language/parser.cpp)
+- [src/language/parser/](../src/language/parser/)
 
 See [Documentation](README.md) and [Getting Started](getting-started.md).

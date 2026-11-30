@@ -22,7 +22,7 @@ responses, supported catch types, and exception control flow.
 
 
 - [include/gungnir/language/ast.hpp](../include/gungnir/language/ast.hpp)
-- [src/language/parser.cpp](../src/language/parser.cpp)
-- [src/language/semantic.cpp](../src/language/semantic.cpp)
+- [src/language/parser/](../src/language/parser/)
+- [src/language/semantic/](../src/language/semantic/)
 
 See [Documentation](README.md) and [Getting Started](getting-started.md).
